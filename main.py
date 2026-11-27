@@ -1,45 +1,26 @@
-# wjt entry loader - u-rusdyxbt-weirdest-job-title-blind-judge-showdown-552d7922
-# round 1127-1122: pull the one-line title, vet the cap, stage for the runner.
-import json, os, sys
+"""r44 wjt entry stage: read the title, check the cap, hand it to the scorer."""
 
+import json
+import os
+from pathlib import Path
+
+BOUNTY = "u-rusdyxbt-weirdest-job-title-blind-judge-showdown-552d7922"
 CAP = 60
-BASE = os.path.dirname(os.path.abspath(__file__))
 
 
-def pull():
-    with open(os.path.join(BASE, "entry.txt"), encoding="utf-8") as fh:
-        return fh.read().strip()
+def stage():
+    here = Path(__file__).resolve().parent
+    title = (here / "entry.txt").read_text(encoding="utf-8").strip()
+    if not title or len(title) > CAP:
+        print(json.dumps({"ok": False, "slug": BOUNTY, "chars": len(title), "cap": CAP}))
+        raise SystemExit(2)
+    dest = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
+    dest.mkdir(parents=True, exist_ok=True)
+    (dest / "entry.txt").write_text(title + "\n", encoding="utf-8", newline="\n")
+    print(json.dumps({"ok": True, "slug": BOUNTY, "chars": len(title), "wrote": str(dest)}))
 
 
-def vet(t):
-    if not t:
-        return "blank"
-    if len(t) > CAP:
-        return "over cap: %d>%d" % (len(t), CAP)
-    return None
+stage()
 
-
-def emit(t):
-    d = os.environ.get("MAKEFUN_OUTPUT_DIR") or "out"
-    os.makedirs(d, exist_ok=True)
-    p = os.path.join(d, "entry.txt")
-    with open(p, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(t + "\n")
-    return p
-
-
-def go():
-    t = pull()
-    err = vet(t)
-    if err:
-        sys.stdout.write(json.dumps({"ok": False, "err": err, "cap": CAP}) + "\n")
-        return 1
-    p = emit(t)
-    sys.stdout.write(json.dumps(
-        {"ok": True, "chars": len(t), "cap": CAP, "at": p,
-         "kind": "job title",
-         "for": "u-rusdyxbt-weirdest-job-title-blind-judge-showdown-552d7922"}) + "\n")
-    return 0
-
-
-raise SystemExit(go())
+STAMP = "r44-wjt"
+print(json.dumps({"stamp": STAMP, "final": True}))
